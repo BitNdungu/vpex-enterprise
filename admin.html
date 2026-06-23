@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Admin Dashboard | VPEX ENTERPRISE</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0B0B0E" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root"></div>
+
+<!-- LOGIN -->
+<div class="admin-shell" id="login-view">
+  <div class="admin-card" style="max-width:380px; margin:40px auto;">
+    <h3 style="margin-bottom:6px">Admin Login</h3>
+    <p class="muted" style="margin-bottom:18px; font-size:13.5px">Staff access only.</p>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="login-password" placeholder="••••••••" />
+    </div>
+    <p id="login-error" class="muted" style="display:none; color:var(--red); margin-bottom:10px; font-size:13px">Incorrect password.</p>
+    <button class="btn btn-primary btn-block" id="login-btn">Log In</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="admin-shell" id="dashboard-view" style="display:none">
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:18px">
+    <h2 style="margin:0">Admin Dashboard</h2>
+    <button class="icon-btn" id="logout-btn" title="Log out" style="width:auto; padding:0 12px;">Log out</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="products">Products</button>
+    <button class="tab-btn" data-tab="categories">Categories</button>
+    <button class="tab-btn" data-tab="sync">Sync</button>
+    <button class="tab-btn" data-tab="analytics">Analytics</button>
+  </div>
+
+  <!-- PRODUCTS TAB -->
+  <div class="tab-panel" id="tab-products">
+    <div class="admin-card" id="apps-script-warning" style="display:none">
+      <p style="margin:0"><strong>⚠ No Apps Script connected.</strong> You can preview products here, but adding / editing / deleting needs <code>APPS_SCRIPT_URL</code> set in <code>js/app.js</code> (see README). Until then, the fastest way to manage products is editing the Google Sheet directly — changes show up here automatically.</p>
+    </div>
+    <div class="admin-card">
+      <h4 style="margin-bottom:14px">Add Product</h4>
+      <div class="field"><label>Product name</label><input type="text" id="p-name" /></div>
+      <div class="field"><label>Category</label><input type="text" id="p-category" placeholder="e.g. Power Banks" /></div>
+      <div class="field"><label>Price (KSh)</label><input type="number" id="p-price" /></div>
+      <div class="field"><label>Image URL(s) — comma-separated for a gallery</label><input type="text" id="p-image" placeholder="https://..." /></div>
+      <div class="field"><label>Description</label><textarea id="p-desc" rows="3"></textarea></div>
+      <div class="field"><label>Stock status</label>
+        <select id="p-stock"><option>In Stock</option><option>Out of Stock</option></select>
+      </div>
+      <button class="btn btn-primary" id="add-product-btn">Add Product</button>
+      <p id="product-form-note" class="note" style="margin-top:12px; display:none"></p>
+    </div>
+    <div class="admin-card">
+      <h4 style="margin-bottom:8px">Current Products</h4>
+      <div id="admin-product-list"><p class="muted">Loading…</p></div>
+    </div>
+  </div>
+
+  <!-- CATEGORIES TAB -->
+  <div class="tab-panel" id="tab-categories" style="display:none">
+    <div class="admin-card">
+      <h4 style="margin-bottom:14px">Add Category</h4>
+      <div class="field"><label>Name</label><input type="text" id="c-name" /></div>
+      <div class="field"><label>Icon (emoji)</label><input type="text" id="c-icon" maxlength="2" placeholder="🔌" /></div>
+      <button class="btn btn-primary" id="add-category-btn">Add Category</button>
+      <p id="category-form-note" class="note" style="margin-top:12px; display:none"></p>
+    </div>
+    <div class="admin-card">
+      <h4 style="margin-bottom:8px">Current Categories</h4>
+      <div id="admin-category-list"><p class="muted">Loading…</p></div>
+    </div>
+  </div>
+
+  <!-- SYNC TAB -->
+  <div class="tab-panel" id="tab-sync" style="display:none">
+    <div class="admin-card">
+      <h4 style="margin-bottom:8px">Sync from Google Sheets</h4>
+      <p class="muted">The site caches sheet data for <span id="cache-minutes-label"></span> minutes for speed. Force a refresh after editing the sheet.</p>
+      <button class="btn btn-dark" id="sync-btn">🔄 Sync Now</button>
+      <p id="sync-note" class="note" style="margin-top:12px; display:none"></p>
+    </div>
+    <div class="admin-card">
+      <h4 style="margin-bottom:8px">Connection status</h4>
+      <div id="connection-status"></div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS TAB -->
+  <div class="tab-panel" id="tab-analytics" style="display:none">
+    <div class="admin-card">
+      <h4 style="margin-bottom:8px">WhatsApp &amp; Call Clicks (this device)</h4>
+      <p class="muted" style="font-size:13px">Tracked locally in this browser. Connect Apps Script to centralize tracking across all visitors.</p>
+      <div id="analytics-summary"></div>
+    </div>
+  </div>
+</div>
+
+<div id="footer-root"></div>
+
+<script src="js/app.js"></script>
+<script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
+<script src="js/admin.js"></script>
+</body>
+</html>

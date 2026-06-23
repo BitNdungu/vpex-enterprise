@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title id="page-title">Product | VPEX ENTERPRISE</title>
+<meta name="description" id="page-desc" content="View product details, pricing and availability at VPEX ENTERPRISE, OTC Nairobi. Order directly on WhatsApp." />
+<meta name="theme-color" content="#E11D48" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root"></div>
+
+<div class="container">
+  <p class="breadcrumb"><a href="index.html">Home</a> / <a href="shop.html">Shop</a> / <span id="bc-current">Product</span></p>
+</div>
+
+<div class="container" id="product-root">
+  <div class="product-detail">
+    <div class="skel" style="aspect-ratio:1/1; border-radius:16px;"></div>
+    <div>
+      <div class="skel" style="height:18px; width:120px; margin-bottom:14px;"></div>
+      <div class="skel" style="height:32px; width:80%; margin-bottom:14px;"></div>
+      <div class="skel" style="height:60px; margin-bottom:14px;"></div>
+    </div>
+  </div>
+</div>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head"><h2>You may also like</h2></div>
+    <div class="product-grid" id="related-grid"></div>
+  </div>
+</section>
+
+<div id="footer-root"></div>
+
+<script src="js/app.js"></script>
+<script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
+<script>
+  renderChrome("shop");
+
+  (async function init() {
+    const id = getParam("id");
+    const products = await getProducts();
+    const product = products.find((p) => String(p.id) === String(id));
+    const root = document.getElementById("product-root");
+
+    if (!product) {
+      root.innerHTML = `<div class="empty-state" style="margin:40px 0">
+        <p>Product not found</p>
+        <span class="muted">It may have been removed or the link is incorrect.</span>
+        <div style="margin-top:16px"><a href="shop.html" class="btn btn-primary">Back to Shop</a></div>
+      </div>`;
+      return;
+    }
+
+    document.title = `${product.name} | VPEX ENTERPRISE`;
+    document.getElementById("page-title").textContent = `${product.name} | VPEX ENTERPRISE`;
+    document.getElementById("page-desc").setAttribute("content", `${product.name} — ${formatPrice(product.price)}. ${product.description}`.slice(0, 155));
+    document.getElementById("bc-current").textContent = product.name;
+
+    const images = (product.image || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const mainImg = images[0] || "";
+    const stockOk = !/out/i.test(product.stock);
+
+    root.innerHTML = `
+      <div class="product-detail">
+        <div>
+          <div class="gallery-main">
+            ${mainImg ? `<img id="gallery-main-img" src="${escapeHTML(mainImg)}" alt="${escapeHTML(product.name)}" />` : `<div class="product-media-fallback" style="height:100%">${escapeHTML(product.category)}</div>`}
+          </div>
+          ${images.length > 1 ? `<div class="gallery-thumbs">${images.map((img, i) => `<img src="${escapeHTML(img)}" class="${i === 0 ? "active" : ""}" data-src="${escapeHTML(img)}" />`).join("")}</div>` : ""}
+        </div>
+        <div>
+          <span class="pd-category">${escapeHTML(product.category)}</span>
+          <h1 class="pd-title">${escapeHTML(product.name)}</h1>
+          <div class="pd-meta">
+            <span class="price-tag price-tag-lg">${formatPrice(product.price)}</span>
+            <span class="badge ${stockOk ? "badge-in" : "badge-out"}" style="position:static">${stockOk ? "In stock" : "Out of stock"}</span>
+          </div>
+          <p style="margin-top:14px; color:var(--gray-700)">${escapeHTML(product.description) || "Contact us on WhatsApp for full specifications and bulk pricing."}</p>
+          <div class="pd-actions">
+            <a class="btn btn-primary" href="${waLink(product.name)}" target="_blank" rel="noopener" onclick="trackClick('whatsapp_product_page', '${escapeHTML(product.name).replace(/'/g, "\\'")}')">💬 Order on WhatsApp</a>
+            <a class="btn btn-dark" href="tel:${CONFIG.PHONE_NUMBER}" onclick="trackClick('call_product_page', '${escapeHTML(product.name).replace(/'/g, "\\'")}')">📞 Call to Order</a>
+            <button class="btn btn-outline-dark" id="share-btn">🔗 Share</button>
+          </div>
+          <div class="note">Buying in bulk? Message us on WhatsApp for <strong>wholesale pricing</strong> on this item.</div>
+        </div>
+      </div>`;
+
+    document.querySelectorAll(".gallery-thumbs img").forEach((thumb) => {
+      thumb.addEventListener("click", () => {
+        document.getElementById("gallery-main-img").src = thumb.dataset.src;
+        document.querySelectorAll(".gallery-thumbs img").forEach((t) => t.classList.toggle("active", t === thumb));
+      });
+    });
+
+    document.getElementById("share-btn").addEventListener("click", async () => {
+      const shareData = { title: product.name, text: `Check out ${product.name} at VPEX ENTERPRISE — ${formatPrice(product.price)}`, url: window.location.href };
+      if (navigator.share) { try { await navigator.share(shareData); } catch {} }
+      else { await navigator.clipboard.writeText(window.location.href); alert("Link copied to clipboard"); }
+    });
+
+    const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 4);
+    renderGrid(document.getElementById("related-grid"), related.length ? related : products.filter((p) => p.id !== product.id).slice(0, 4));
+  })();
+</script>
+</body>
+</html>

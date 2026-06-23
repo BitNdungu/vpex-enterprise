@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Categories | VPEX ENTERPRISE — Electronics Nairobi</title>
+<meta name="description" content="Browse electronics categories at VPEX ENTERPRISE: Accessories, Power Banks, Chargers, Headphones, Watches, Networking Equipment, Home Electronics and more." />
+<link rel="canonical" href="https://vpex-enterprise.vercel.app/categories.html" />
+<meta name="theme-color" content="#E11D48" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div id="nav-root"></div>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>Shop by Category</h2>
+      <button class="btn btn-primary" id="add-category-btn" style="display:none">+ Add Category</button>
+    </div>
+    <p class="muted" style="margin-top:-14px">Categories sync from the VPEX product sheet. New ones appear here automatically as stock expands.</p>
+    <div class="cat-grid" id="all-categories" style="margin-top:20px">
+      <div class="skel" style="height:120px"></div><div class="skel" style="height:120px"></div>
+      <div class="skel" style="height:120px"></div><div class="skel" style="height:120px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- Add category modal (admin only) -->
+<div id="cat-modal" style="display:none; position:fixed; inset:0; background:rgba(11,11,14,.55); z-index:80; align-items:center; justify-content:center; padding:18px;">
+  <div class="admin-card" style="max-width:380px; width:100%;">
+    <h3 style="margin-bottom:14px">Add Category</h3>
+    <div class="field">
+      <label>Category name</label>
+      <input type="text" id="new-cat-name" placeholder="e.g. Gaming Accessories" />
+    </div>
+    <div class="field">
+      <label>Icon (emoji, optional)</label>
+      <input type="text" id="new-cat-icon" placeholder="🎮" maxlength="2" />
+    </div>
+    <div id="cat-modal-note" class="note" style="margin-bottom:14px; display:none"></div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn btn-outline-dark btn-block" id="cat-modal-cancel">Cancel</button>
+      <button class="btn btn-primary btn-block" id="cat-modal-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="footer-root"></div>
+
+<script src="js/app.js"></script>
+<script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
+<script>
+  renderChrome("categories");
+
+  const isAdmin = localStorage.getItem("vpex_admin") === "true";
+  if (isAdmin) document.getElementById("add-category-btn").style.display = "inline-flex";
+
+  (async function init() {
+    const products = await getProducts();
+    const categories = await getCategories(products);
+
+    document.getElementById("all-categories").innerHTML = categories.map((c) => {
+      const count = products.filter((p) => p.category === c.name).length;
+      return `<a class="cat-card" href="shop.html?category=${encodeURIComponent(c.name)}">
+        <div class="cat-icon">${c.icon}</div>
+        <div class="cat-name">${escapeHTML(c.name)}</div>
+        <div class="cat-count">${count} item${count === 1 ? "" : "s"}</div>
+      </a>`;
+    }).join("");
+  })();
+
+  // ---- Add Category (admin) ----
+  const modal = document.getElementById("cat-modal");
+  document.getElementById("add-category-btn")?.addEventListener("click", () => { modal.style.display = "flex"; });
+  document.getElementById("cat-modal-cancel").addEventListener("click", () => { modal.style.display = "none"; });
+
+  document.getElementById("cat-modal-save").addEventListener("click", async () => {
+    const name = document.getElementById("new-cat-name").value.trim();
+    const icon = document.getElementById("new-cat-icon").value.trim() || "🔧";
+    const note = document.getElementById("cat-modal-note");
+    if (!name) { note.style.display = "block"; note.textContent = "Please enter a category name."; return; }
+
+    if (CONFIG.APPS_SCRIPT_URL) {
+      try {
+        await fetch(CONFIG.APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "addCategory", token: localStorage.getItem("vpex_admin_token") || "", name, icon }),
+        });
+        clearCache();
+        modal.style.display = "none";
+        location.reload();
+        return;
+      } catch (e) { /* fall through to manual instructions */ }
+    }
+    note.style.display = "block";
+    note.innerHTML = `No Apps Script connected yet. Open your Google Sheet's <strong>Categories</strong> tab and add a row: <strong>${escapeHTML(name)}</strong> / <strong>${escapeHTML(icon)}</strong>. It will appear here automatically.`;
+  });
+</script>
+</body>
+</html>
